@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use serde::{Serialize, Deserialize};
 use serde_json::{Value, Result};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 pub struct Operation {
     #[serde(rename="type")]
     operation_type: String,
@@ -10,8 +10,15 @@ pub struct Operation {
     arguments: HashMap<String, Value>
 }
 
-pub fn _eval_value_operation(val: Value) -> Result<()> {
-    let _operation: Operation = serde_json::from_value(val)?;
+impl Operation {
+    fn evaluate(&self) -> Result<()> {
+        println!("Operation: {:?}", self);
 
-    Ok(())
+        Ok(())
+    }
+}
+
+pub fn eval_value_operation(val: Value) -> Result<()> {
+    let operation: Operation = serde_json::from_value(val)?;
+    operation.evaluate()
 }

@@ -1,7 +1,7 @@
 use serde::{Serialize, Deserialize};
 use serde_json::{Value, Result};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 pub struct Expression{
     #[serde(rename="type")]
     expression_type: String,
@@ -9,8 +9,15 @@ pub struct Expression{
     data: Value
 }
 
-pub fn _eval_value_expression(val: Value) -> Result<()> {
-    let _expression: Expression = serde_json::from_value(val)?;
+impl Expression {
+    fn evaluate(&self) -> Result<()> {
+        println!("Expression: {:?}", self);
 
-    Ok(())
+        Ok(())
+    }
+}
+
+pub fn eval_value_expression(val: Value) -> Result<()> {
+    let expression: Expression = serde_json::from_value(val)?;
+    expression.evaluate()
 }
