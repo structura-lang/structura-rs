@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use serde::{Serialize, Deserialize};
-use serde_json::{Value, Result};
+use serde_json::Value;
+use anyhow::Result;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Operation {
