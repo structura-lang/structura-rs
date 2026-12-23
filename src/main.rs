@@ -12,5 +12,7 @@ fn main() {
     let program: Value = serde_json::from_str(program_file.as_str()).expect("Failed to parse program file!");
     let data: Value = serde_json::from_str(data_file.as_str()).expect("Failed to parse data file!");
 
-    execute(program, data).expect("Failed to execute program");
+    let result = execute(program, data).expect("Failed to execute program");
+
+    println!("{}", result);
 }

@@ -14,16 +14,19 @@ pub struct Expression{
 
 impl Expression {
     pub fn evaluate(&self, parent_variables: &ParentVariables) -> Result<Value> {
-        println!("Expression: {:?}", self);
-
         let expression_type = self.expression_type.as_str();
 
         match expression_type {
             "literal" => Ok(self.data.clone()),
             "variable" => {
-                let var_name = &self.data.is_string().then(|| self.data.to_string()).ok_or_else(|| anyhow::anyhow!("\"data\" field is not a string"))?;
+                let var_name = self.data.as_str().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a string!"))?;
 
-                parent_variables.variables.get(var_name).cloned().ok_or_else(|| anyhow::anyhow!("Variable \"{}\" is not defined!", var_name))
+                parent_variables.variables.get(var_name).cloned().ok_or_else(|| anyhow::anyhow!("Variable {} is not defined!", var_name))
+            },
+            "input" => {
+                let input_name = self.data.as_str().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a string!"))?;
+
+                parent_variables.inputs.get(input_name).cloned().ok_or_else(|| anyhow::anyhow!("Input {} is not defined!", input_name))
             },
             _ => anyhow::bail!("Unknown expression type: {}", expression_type)
         }

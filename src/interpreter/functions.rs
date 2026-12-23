@@ -47,10 +47,9 @@ impl Function {
 
         parent_variables.variables = function_variables;
 
-        println!("Function: {:?}", self);
-        println!("Inputs: {:?}", validated_inputs);
+        // evaluate operations
 
-        Ok(Value::Null)
+        self.output.evaluate(&parent_variables)
     }
 }
 
