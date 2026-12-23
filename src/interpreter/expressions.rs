@@ -1,8 +1,9 @@
 use serde::{Serialize, Deserialize};
 use serde_json::Value;
-use anyhow::{Ok, Result};
+use anyhow::{Ok, Result, bail};
 
 use crate::interpreter::functions::ParentVariables;
+use crate::interpreter::utils::{get_path, value_to_strings};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Expression{
@@ -28,6 +29,46 @@ impl Expression {
 
                 parent_variables.inputs.get(input_name).cloned().ok_or_else(|| anyhow::anyhow!("Input {} is not defined!", input_name))
             },
+            "get" => {
+                let data = self.data.as_object().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a map!"))?;
+                let from_expression = data.get("from").ok_or_else(|| anyhow::anyhow!("\"from\" expression missing!"))?;
+                let from = eval_value_expression(from_expression.clone(), parent_variables)?;
+
+                let path_exists = data.contains_key("path");
+                let index_exists = data.contains_key("index");
+
+                if path_exists && index_exists {
+                    bail!("\"path\" and \"index\" are mutually exclusive!");
+                }
+
+                if !path_exists && !index_exists {
+                    bail!("\"path\" or \"index\" expressions missing!");
+                }
+
+                if path_exists {
+                    let path_expression = data.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
+
+                    let path_value = eval_value_expression(path_expression.clone(), parent_variables)?;
+                    let path = value_to_strings(&path_value)?;
+                    
+                    return get_path(&from, &path);
+                }
+
+                if index_exists {
+                    let index_expression = data.get("index").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
+
+                    let index_value = eval_value_expression(index_expression.clone(), parent_variables)?;
+                    let index = usize::try_from(
+                        index_value.as_i64().ok_or_else(|| anyhow::anyhow!("\"index\" is not an integer!"))?
+                    ).map_err(|_| anyhow::anyhow!("\"index\" cannot be negative!"))?;
+
+                    let from_array = from.as_array().ok_or_else(|| anyhow::anyhow!("\"from\" expression returned wrong type!"))?;
+
+                    return from_array.get(index).ok_or_else(|| anyhow::anyhow!("\"index\" value out of bounds!")).cloned();
+                }
+
+                bail!("This error should be unreachable. How did you get here?");
+            }
             _ => anyhow::bail!("Unknown expression type: {}", expression_type)
         }
     }
