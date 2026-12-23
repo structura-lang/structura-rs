@@ -12,14 +12,14 @@ pub struct Operation {
 }
 
 impl Operation {
-    fn evaluate(&self) -> Result<()> {
+    pub fn evaluate(&self) -> Result<Value> {
         println!("Operation: {:?}", self);
 
-        Ok(())
+        Ok(Value::Null)
     }
 }
 
-pub fn eval_value_operation(val: Value) -> Result<()> {
+pub fn eval_value_operation(val: Value) -> Result<Value> {
     let operation: Operation = serde_json::from_value(val)?;
     operation.evaluate()
 }

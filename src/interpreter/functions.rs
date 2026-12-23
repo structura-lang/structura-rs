@@ -16,19 +16,18 @@ struct Function{
 }
 
 #[derive(Serialize, Deserialize, Debug, Default)]
-struct ParentVariables{
-    inputs: HashMap<String, Value>,
-    variables: HashMap<String, Value>,
-    other: HashMap<String, Value>,
+pub struct ParentVariables{
+    pub inputs: HashMap<String, Value>,
+    pub variables: HashMap<String, Value>,
 }
 
 impl Function {
-    fn evaluate(&self, inputs: Value) -> Result<()> {
+    fn evaluate(&self, inputs: Value) -> Result<Value> {
         let inputs = inputs
         .as_object()
         .ok_or_else(|| anyhow::anyhow!("Expected inputs to be a JSON object"))?;
 
-        let mut validated_inputs: HashMap<String, Value> = HashMap::new();        
+        let mut validated_inputs: HashMap<String, Value> = HashMap::new();
 
         for input_name in self.inputs.iter() {
             let input = inputs.get(input_name).ok_or_else(|| anyhow::anyhow!("Input \"{}\" missing!", input_name))?;
@@ -39,14 +38,23 @@ impl Function {
 
         parent_variables.inputs = validated_inputs.clone();
 
+        let mut function_variables: HashMap<String, Value> = HashMap::new();
+
+        for (var_name, var_expression) in self.variables.iter() {
+            let eval = var_expression.evaluate(&parent_variables)?;
+            function_variables.insert(var_name.to_string(), eval);
+        }
+
+        parent_variables.variables = function_variables;
+
         println!("Function: {:?}", self);
         println!("Inputs: {:?}", validated_inputs);
 
-        Ok(())
+        Ok(Value::Null)
     }
 }
 
-pub fn eval_value_function(val: Value, inputs: Value) -> Result<()> {
+pub fn eval_value_function(val: Value, inputs: Value) -> Result<Value> {
     let function: Function = serde_json::from_value(val)?;
     function.evaluate(inputs)
 }
