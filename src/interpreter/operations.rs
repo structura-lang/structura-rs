@@ -89,7 +89,7 @@ impl Operation {
                         bail!("Index out of range!");
                     }
 
-                    target_array.insert(index, value);
+                    target_array[index] = value;
 
                     return Ok(ReturnReason::Done);
                 }
