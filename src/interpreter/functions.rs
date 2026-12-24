@@ -47,7 +47,6 @@ impl Function {
 
         parent_variables.variables = function_variables;
 
-        // evaluate operations
         for operation in &self.operations {
             let reason = operation.evaluate(&mut parent_variables)?;
 

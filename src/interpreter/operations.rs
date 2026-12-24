@@ -4,6 +4,7 @@ use serde_json::Value;
 use anyhow::{Result, bail};
 
 use crate::interpreter::{expressions::eval_value_expression, functions::ParentVariables};
+use crate::interpreter::utils::{value_to_strings, set_path};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Operation {
@@ -41,6 +42,42 @@ impl Operation {
 
                 return Ok(ReturnReason::Done);
             },
+            "set" => {
+                let value_expression = self.arguments.get("value").ok_or_else(|| anyhow::anyhow!("\"arguments/value\" expression missing!"))?;
+                let value = eval_value_expression(value_expression.clone(), parent_variables)?;
+
+                let path_exists = self.arguments.contains_key("path");
+                let index_exists = self.arguments.contains_key("index");
+
+                if path_exists && index_exists {
+                    bail!("\"path\" and \"index\" are mutually exclusive!");
+                }
+
+                if !path_exists && !index_exists {
+                    bail!("\"path\" or \"index\" expressions missing!");
+                }
+
+                let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
+                let target = eval_value_expression(target_expression.clone(), parent_variables)?;
+                let _target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
+
+                if path_exists {
+                    let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
+
+                    let path_value = eval_value_expression(path_expression.clone(), parent_variables)?;
+                    let path = value_to_strings(&path_value)?;
+
+                    set_path(&mut parent_variables.variables, &path, &value)?;
+                    
+                    return Ok(ReturnReason::Done);
+                }
+
+                if index_exists {
+                    bail!("not implemented");
+                }
+
+                bail!("This error should be unreachable. How did you get here?");
+            }
             _ => anyhow::bail!("Unknown operation type: {}", operation_type)
         }
     }
