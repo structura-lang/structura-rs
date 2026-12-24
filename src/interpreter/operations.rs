@@ -59,7 +59,7 @@ impl Operation {
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
                 let target = eval_value_expression(target_expression.clone(), parent_variables)?;
-                let _target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
+                let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
 
                 if path_exists {
                     let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
@@ -67,7 +67,9 @@ impl Operation {
                     let path_value = eval_value_expression(path_expression.clone(), parent_variables)?;
                     let path = value_to_strings(&path_value)?;
 
-                    set_path(&mut parent_variables.variables, &path, &value)?;
+                    let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
+
+                    set_path(target_map, &path, &value)?;
                     
                     return Ok(ReturnReason::Done);
                 }
