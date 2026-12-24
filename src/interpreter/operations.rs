@@ -59,7 +59,7 @@ impl Operation {
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
                 let target = eval_value_expression(target_expression.clone(), parent_variables)?;
-                let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
+                let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
 
                 if path_exists {
                     let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
@@ -75,7 +75,23 @@ impl Operation {
                 }
 
                 if index_exists {
-                    bail!("not implemented");
+                    let index_expression = self.arguments.get("index").ok_or_else(|| anyhow::anyhow!("\"index\" expression missing!"))?;
+
+                    let index_value = eval_value_expression(index_expression.clone(), parent_variables)?;
+                    let index = usize::try_from(
+                        index_value.as_i64().ok_or_else(|| anyhow::anyhow!("\"index\" is not an integer!"))?
+                    ).map_err(|_| anyhow::anyhow!("\"index\" cannot be negative!"))?;
+
+                    let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
+                    let target_array = target_map.as_array_mut().ok_or_else(|| anyhow::anyhow!("Target is not an array"))?;
+
+                    if index >= target_array.len() {
+                        bail!("Index out of range!");
+                    }
+
+                    target_array.insert(index, value);
+
+                    return Ok(ReturnReason::Done);
                 }
 
                 bail!("This error should be unreachable. How did you get here?");
