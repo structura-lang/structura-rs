@@ -49,7 +49,7 @@ impl Function {
 
         // evaluate operations
         for operation in &self.operations {
-            let reason = operation.evaluate(&parent_variables)?;
+            let reason = operation.evaluate(&mut parent_variables)?;
 
             if matches!(reason, ReturnReason::Return) {
                 break;
