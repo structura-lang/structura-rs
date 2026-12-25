@@ -1,8 +1,10 @@
+use std::collections::HashMap;
+
 use serde::{Serialize, Deserialize};
 use serde_json::Value;
 use anyhow::{Ok, Result, bail};
 
-use crate::interpreter::functions::ParentVariables;
+use crate::interpreter::functions::{ParentVariables, eval_value_function};
 use crate::interpreter::utils::{get_path, value_to_strings};
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -68,6 +70,25 @@ impl Expression {
                 }
 
                 bail!("This error should be unreachable. How did you get here?");
+            }
+            "call" => {
+                let data = self.data.as_object().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a map!"))?;
+
+                let function_expression = data.get("function").ok_or_else(|| anyhow::anyhow!("\"function\" expression missing!"))?;
+                let function = eval_value_expression(function_expression.clone(), parent_variables)?;
+
+                let input_expressions = data.get("inputs_from").ok_or_else(|| anyhow::anyhow!("\"inputs_from\" expression missing!"))?;
+                let input_expressions_map = input_expressions.as_object().ok_or_else(|| anyhow::anyhow!("\"inputs_from\" is not an array"))?;
+
+                let mut inputs: HashMap<String, Value> = Default::default();
+
+                for (input_name, input_expression) in input_expressions_map.iter() {
+                    let input = eval_value_expression(input_expression.clone(), parent_variables)?;
+
+                    inputs.insert(input_name.to_string(), input);
+                }
+
+                eval_value_function(function, inputs)
             }
             _ => anyhow::bail!("Unknown expression type: {}", expression_type)
         }

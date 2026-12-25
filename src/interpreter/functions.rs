@@ -22,11 +22,7 @@ pub struct ParentVariables{
 }
 
 impl Function {
-    fn evaluate(&self, inputs: Value) -> Result<Value> {
-        let inputs = inputs
-        .as_object()
-        .ok_or_else(|| anyhow::anyhow!("Expected inputs to be a JSON object"))?;
-
+    fn evaluate(&self, inputs: HashMap<String, Value>) -> Result<Value> {
         let mut validated_inputs: HashMap<String, Value> = HashMap::new();
 
         for input_name in self.inputs.iter() {
@@ -63,7 +59,7 @@ impl Function {
     }
 }
 
-pub fn eval_value_function(val: Value, inputs: Value) -> Result<Value> {
+pub fn eval_value_function(val: Value, inputs: HashMap<String, Value>) -> Result<Value> {
     let function: Function = serde_json::from_value(val)?;
     function.evaluate(inputs)
 }
