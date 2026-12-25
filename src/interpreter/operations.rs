@@ -96,6 +96,21 @@ impl Operation {
 
                 bail!("This error should be unreachable. How did you get here?");
             }
+            "append" => {
+                let value_expression = self.arguments.get("value").ok_or_else(|| anyhow::anyhow!("\"arguments/value\" expression missing!"))?;
+                let value = eval_value_expression(value_expression.clone(), parent_variables)?;
+
+                let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
+                let target = eval_value_expression(target_expression.clone(), parent_variables)?;
+                let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
+
+                let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
+                let target_array = target_map.as_array_mut().ok_or_else(|| anyhow::anyhow!("Target is not an array"))?;
+
+                target_array.push(value);
+
+                return Ok(ReturnReason::Done);
+            }
             _ => anyhow::bail!("Unknown operation type: {}", operation_type)
         }
     }
