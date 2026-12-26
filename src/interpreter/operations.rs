@@ -4,7 +4,7 @@ use serde_json::Value;
 use anyhow::{Result, bail};
 
 use crate::interpreter::{expressions::eval_value_expression, functions::ParentVariables};
-use crate::interpreter::utils::{value_to_strings, set_path};
+use crate::interpreter::utils::{value_to_strings, set_path, delete_path};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Operation {
@@ -38,7 +38,7 @@ impl Operation {
                     bail!("Target variable does not exist!");
                 }
 
-                parent_variables.variables.insert(target_str.to_owned(), value.clone()); // how to do this
+                parent_variables.variables.insert(target_str.to_owned(), value.clone());
 
                 return Ok(ReturnReason::Done);
             },
@@ -110,6 +110,56 @@ impl Operation {
                 target_array.push(value);
 
                 return Ok(ReturnReason::Done);
+            }
+            "remove" => {
+                let path_exists = self.arguments.contains_key("path");
+                let index_exists = self.arguments.contains_key("index");
+
+                if path_exists && index_exists {
+                    bail!("\"path\" and \"index\" are mutually exclusive!");
+                }
+
+                if !path_exists && !index_exists {
+                    bail!("\"path\" or \"index\" expressions missing!");
+                }
+
+                let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
+                let target = eval_value_expression(target_expression.clone(), parent_variables)?;
+                let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
+
+                if path_exists {
+                    let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
+
+                    let path_value = eval_value_expression(path_expression.clone(), parent_variables)?;
+                    let path = value_to_strings(&path_value)?;
+
+                    let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
+
+                    delete_path(target_map, &path)?;
+
+                    return Ok(ReturnReason::Done);
+                }
+
+                if index_exists {
+                    let index_expression = self.arguments.get("index").ok_or_else(|| anyhow::anyhow!("\"index\" expression missing!"))?;
+
+                    let index_value = eval_value_expression(index_expression.clone(), parent_variables)?;
+                    let index = usize::try_from(
+                        index_value.as_i64().ok_or_else(|| anyhow::anyhow!("\"index\" is not an integer!"))?
+                    ).map_err(|_| anyhow::anyhow!("\"index\" cannot be negative!"))?;
+
+                    let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
+                    let target_array = target_map.as_array_mut().ok_or_else(|| anyhow::anyhow!("Target is not an array"))?;
+
+                    if index >= target_array.len() {
+                        bail!("Index out of range!");
+                    }
+
+                    target_array.remove(index);
+                    return Ok(ReturnReason::Done);
+                }
+
+                bail!("This error should be unreachable. How did you get here?");
             }
             _ => anyhow::bail!("Unknown operation type: {}", operation_type)
         }

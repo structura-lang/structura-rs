@@ -35,3 +35,19 @@ pub fn set_path(map: &mut Value, path: &Vec<String>, value: &Value) -> Result<()
 
     Ok(())
 }
+
+pub fn delete_path(map: &mut Value, path: &Vec<String>) -> Result<()> {
+    let (last_key, parent_path) = path.split_last().ok_or_else(|| anyhow::anyhow!("Path cannot be empty!"))?;
+
+    let mut current = map;
+
+    for key in parent_path {
+        current = current.as_object_mut().ok_or_else(|| anyhow::anyhow!("Key \"{}\" is not a map!", key))?.get_mut(key).ok_or_else(|| anyhow::anyhow!("Key \"{}\" does not exist!", key))?;
+    }
+
+    let obj = current.as_object_mut().ok_or_else(|| anyhow::anyhow!("Parent of \"{}\" is not a map!", last_key))?;
+
+    obj.remove(last_key).ok_or_else(|| anyhow::anyhow!("Key \"{}\" does not exist!", last_key))?;
+
+    Ok(())
+}
