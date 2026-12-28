@@ -193,6 +193,16 @@ impl Operation {
 
                 return Ok(ReturnReason::Done);
             }
+            // add while + for_each
+            "return" => {
+                Ok(ReturnReason::Return)
+            }
+            "break" => {
+                Ok(ReturnReason::Break)
+            }
+            "continue" => {
+                Ok(ReturnReason::Continue)
+            }
             _ => anyhow::bail!("Unknown operation type: {}", operation_type)
         }
     }
