@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use serde::{Serialize, Deserialize};
 use serde_json::Value;
-use anyhow::{Result, bail};
+use anyhow::{Ok, Result, bail};
 
 use crate::interpreter::{expressions::eval_value_expression, functions::ParentVariables};
 use crate::interpreter::utils::{value_to_strings, set_path, delete_path};
@@ -16,8 +16,9 @@ pub struct Operation {
 
 pub enum ReturnReason {
     Done,
-    Error,
-    Return
+    Return,
+    Break,
+    Continue
 }
 
 impl Operation {
@@ -160,6 +161,37 @@ impl Operation {
                 }
 
                 bail!("This error should be unreachable. How did you get here?");
+            }
+            "if" => {
+                let condition_expression = self.arguments.get("condition").ok_or_else(|| anyhow::anyhow!("\"arguments/condition\" expression missing!"))?;
+                let condition_value = eval_value_expression(condition_expression.clone(), parent_variables)?;
+                let conndition = &condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
+
+                let then_expression = self.arguments.get("then").ok_or_else(|| anyhow::anyhow!("\"arguments/then\" operations list missing!"))?;
+                let then_operations = then_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/then\" is not a list of operations!"))?;
+
+                let else_expression = self.arguments.get("else").ok_or_else(|| anyhow::anyhow!("\"arguments/else\" operations list missing!"))?;
+                let else_operations = else_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/else\" is not a list of operations!"))?;
+
+                if *conndition {
+                    for operation in then_operations {
+                        let reason = eval_value_operation(operation.clone(), parent_variables)?;
+
+                        if !matches!(reason, ReturnReason::Done) {
+                            return Ok(reason);
+                        }
+                    }
+                } else {
+                        for operation in else_operations {
+                        let reason = eval_value_operation(operation.clone(), parent_variables)?;
+
+                        if !matches!(reason, ReturnReason::Done) {
+                            return Ok(reason);
+                        }
+                    }
+                }
+
+                return Ok(ReturnReason::Done);
             }
             _ => anyhow::bail!("Unknown operation type: {}", operation_type)
         }
