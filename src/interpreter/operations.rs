@@ -193,7 +193,40 @@ impl Operation {
 
                 return Ok(ReturnReason::Done);
             }
-            // add while + for_each
+            "while" => {
+                let condition_expression = self.arguments.get("condition").ok_or_else(|| anyhow::anyhow!("\"arguments/condition\" expression missing!"))?;
+
+                let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?;
+                let operations = operations_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" is not a list of operations!"))?;
+
+                'outer: loop {
+                    let condition_value = eval_value_expression(condition_expression.clone(), parent_variables)?;
+                    let conndition = &condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
+
+                    if !conndition {
+                        break;
+                    }
+
+                    for operation in operations {
+                        let reason = eval_value_operation(operation.clone(), parent_variables)?;
+
+                        if !matches!(reason, ReturnReason::Return) {
+                            return Ok(reason);
+                        }
+
+                        if !matches!(reason, ReturnReason::Break) {
+                            break 'outer;
+                        }
+
+                        if !matches!(reason, ReturnReason::Continue) {
+                            continue 'outer;
+                        }
+                    }
+                }
+
+                return Ok(ReturnReason::Done);
+            }
+            // for_each
             "return" => {
                 Ok(ReturnReason::Return)
             }
