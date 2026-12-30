@@ -19,6 +19,7 @@ struct Function{
 pub struct ParentVariables{
     pub inputs: HashMap<String, Value>,
     pub variables: HashMap<String, Value>,
+    pub other: HashMap<String, Value>
 }
 
 impl Function {

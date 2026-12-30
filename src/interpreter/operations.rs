@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use serde::{Serialize, Deserialize};
-use serde_json::Value;
+use serde_json::{Value, Map};
 use anyhow::{Ok, Result, bail};
 
 use crate::interpreter::{expressions::eval_value_expression, functions::ParentVariables};
@@ -226,7 +226,46 @@ impl Operation {
 
                 return Ok(ReturnReason::Done);
             }
-            // for_each
+            "for_each" => {
+                let in_expression = self.arguments.get("in").ok_or_else(|| anyhow::anyhow!("\"arguments/in\" expression missing!"))?;
+                let in_value = eval_value_expression(in_expression.clone(), parent_variables)?;
+                let in_array = in_value.as_array().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
+
+                let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?;
+                let operations = operations_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" is not a list of operations!"))?;
+
+                'outer: for (index, item) in in_array.iter().enumerate() {
+                    let mut loop_vars = Map::new();
+                    loop_vars.insert("index".to_string(), Value::Number(index.into()));
+                    loop_vars.insert("item".to_string(), item.clone());
+
+                    let mut new_parent_variables = ParentVariables{
+                        inputs: parent_variables.inputs.clone(),
+                        variables: parent_variables.variables.clone(),
+                        other: HashMap::from([
+                            ("loop".to_string(), Value::Object(loop_vars)),
+                        ])
+                    };
+
+                    for operation in operations {
+                        let reason = eval_value_operation(operation.clone(), &mut new_parent_variables)?;
+
+                        if !matches!(reason, ReturnReason::Return) {
+                            return Ok(reason);
+                        }
+
+                        if !matches!(reason, ReturnReason::Break) {
+                            break 'outer;
+                        }
+
+                        if !matches!(reason, ReturnReason::Continue) {
+                            continue 'outer;
+                        }
+                    }
+                }
+
+                return Ok(ReturnReason::Done);
+            }
             "return" => {
                 Ok(ReturnReason::Return)
             }

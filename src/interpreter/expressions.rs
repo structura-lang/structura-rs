@@ -90,6 +90,14 @@ impl Expression {
 
                 eval_value_function(function, inputs)
             }
+            "loop" => {
+                let loop_object = self.data.as_str().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a string!"))?;
+
+                let loop_data_value = parent_variables.other.get("loop").ok_or_else(|| anyhow::anyhow!("Cannot evaluate \"loop\" expression outside loop!"))?;
+                let loop_data = loop_data_value.as_object().ok_or_else(|| anyhow::anyhow!("Invalid loop data!"))?;
+
+                loop_data.get(loop_object).ok_or_else(|| anyhow::anyhow!("Loop object does not exist!")).cloned()
+            }
             _ => anyhow::bail!("Unknown expression type: {}", expression_type)
         }
     }
