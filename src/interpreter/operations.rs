@@ -13,7 +13,7 @@ pub struct Operation {
 
     arguments: HashMap<String, Value>
 }
-
+#[derive(Debug)]
 pub enum ReturnReason {
     Done,
     Return,
@@ -210,15 +210,15 @@ impl Operation {
                     for operation in operations {
                         let reason = eval_value_operation(operation.clone(), parent_variables)?;
 
-                        if !matches!(reason, ReturnReason::Return) {
+                        if matches!(reason, ReturnReason::Return) {
                             return Ok(reason);
                         }
 
-                        if !matches!(reason, ReturnReason::Break) {
+                        if matches!(reason, ReturnReason::Break) {
                             break 'outer;
                         }
 
-                        if !matches!(reason, ReturnReason::Continue) {
+                        if matches!(reason, ReturnReason::Continue) {
                             continue 'outer;
                         }
                     }
@@ -250,15 +250,17 @@ impl Operation {
                     for operation in operations {
                         let reason = eval_value_operation(operation.clone(), &mut new_parent_variables)?;
 
-                        if !matches!(reason, ReturnReason::Return) {
+                        parent_variables.variables = new_parent_variables.variables.clone();
+
+                        if matches!(reason, ReturnReason::Return) {
                             return Ok(reason);
                         }
 
-                        if !matches!(reason, ReturnReason::Break) {
+                        if matches!(reason, ReturnReason::Break) {
                             break 'outer;
                         }
 
-                        if !matches!(reason, ReturnReason::Continue) {
+                        if matches!(reason, ReturnReason::Continue) {
                             continue 'outer;
                         }
                     }
