@@ -1,9 +1,11 @@
 mod interpreter;
+mod builtins;
 
 use std::fs;
 use serde_json::Value;
 use interpreter::interpreter::execute;
 use interpreter::runtime::RuntimeData;
+use builtins::register_runtime;
 
 
 fn main() {
@@ -13,7 +15,8 @@ fn main() {
     let program: Value = serde_json::from_str(program_file.as_str()).expect("Failed to parse program file!");
     let data: Value = serde_json::from_str(data_file.as_str()).expect("Failed to parse data file!");
 
-    let rd = RuntimeData::default();
+    let mut rd = RuntimeData::default();
+    register_runtime(&mut rd);
 
     let result = execute(program, data, &rd).expect("Failed to execute program");
 
