@@ -1,9 +1,11 @@
 use crate::builtins::data::{equal, length};
+use crate::builtins::logic::{and, not, or};
 use crate::builtins::math::{add, divide, greater_than, less_than, math_equal, modulo, multiply, subtract};
 use crate::interpreter::runtime::RuntimeData;
 
 mod math;
 mod data;
+mod logic;
 
 pub fn register_runtime(runtime_data: &mut RuntimeData) {
     // math
@@ -47,5 +49,18 @@ pub fn register_runtime(runtime_data: &mut RuntimeData) {
     runtime_data.register_function("equal", equal, vec![
         "a".to_string(),
         "b".to_string(),
+    ]);
+
+    // logic
+    runtime_data.register_function("and", and, vec![
+        "a".to_string(),
+        "b".to_string(),
+    ]);
+    runtime_data.register_function("or", or, vec![
+        "a".to_string(),
+        "b".to_string(),
+    ]);
+    runtime_data.register_function("not", not, vec![
+        "a".to_string(),
     ]);
 }
