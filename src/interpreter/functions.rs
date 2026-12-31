@@ -6,13 +6,17 @@ use serde_json::Value;
 
 use crate::interpreter::expressions::Expression;
 use crate::interpreter::operations::{Operation, ReturnReason};
+use crate::interpreter::runtime::{RuntimeData, RuntimeFunction};
 
-#[derive(Serialize, Deserialize, Debug)]
-struct Function{
-    inputs: Vec<String>,
+#[derive(Serialize, Deserialize, Debug, Default)]
+pub(crate) struct Function{
+    pub(crate) inputs: Vec<String>,
     variables: HashMap<String, Expression>,
     operations: Vec<Operation>,
-    output: Expression
+    output: Expression,
+
+    #[serde(skip)]
+    pub(crate) runtime_function: Option<RuntimeFunction>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -23,7 +27,7 @@ pub struct ParentVariables{
 }
 
 impl Function {
-    fn evaluate(&self, inputs: HashMap<String, Value>) -> Result<Value> {
+    fn evaluate(&self, rd: &RuntimeData, inputs: HashMap<String, Value>) -> Result<Value> {
         let mut validated_inputs: HashMap<String, Value> = HashMap::new();
 
         for input_name in self.inputs.iter() {
@@ -38,14 +42,14 @@ impl Function {
         let mut function_variables: HashMap<String, Value> = HashMap::new();
 
         for (var_name, var_expression) in self.variables.iter() {
-            let eval = var_expression.evaluate(&parent_variables)?;
+            let eval = var_expression.evaluate(rd, &parent_variables)?;
             function_variables.insert(var_name.to_string(), eval);
         }
 
         parent_variables.variables = function_variables;
 
         for operation in &self.operations {
-            let reason = operation.evaluate(&mut parent_variables)?;
+            let reason = operation.evaluate(rd, &mut parent_variables)?;
 
             if matches!(reason, ReturnReason::Return) {
                 break;
@@ -56,11 +60,11 @@ impl Function {
             }
         }
 
-        self.output.evaluate(&parent_variables)
+        self.output.evaluate(rd, &parent_variables)
     }
 }
 
-pub fn eval_value_function(val: Value, inputs: HashMap<String, Value>) -> Result<Value> {
+pub fn eval_value_function(val: Value, rd: &RuntimeData, inputs: HashMap<String, Value>) -> Result<Value> {
     let function: Function = serde_json::from_value(val)?;
-    function.evaluate(inputs)
+    function.evaluate(rd, inputs)
 }
