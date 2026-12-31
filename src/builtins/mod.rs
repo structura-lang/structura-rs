@@ -1,9 +1,12 @@
+use crate::builtins::data::{equal, length};
 use crate::builtins::math::{add, divide, greater_than, less_than, math_equal, modulo, multiply, subtract};
 use crate::interpreter::runtime::RuntimeData;
 
 mod math;
+mod data;
 
 pub fn register_runtime(runtime_data: &mut RuntimeData) {
+    // math
     runtime_data.register_function("add", add, vec![
         "a".to_string(),
         "b".to_string(),
@@ -33,6 +36,15 @@ pub fn register_runtime(runtime_data: &mut RuntimeData) {
         "b".to_string(),
     ]);
     runtime_data.register_function("math_equal", math_equal, vec![
+        "a".to_string(),
+        "b".to_string(),
+    ]);
+
+    // data
+    runtime_data.register_function("length", length, vec![
+        "arr".to_string(),
+    ]);
+    runtime_data.register_function("equal", equal, vec![
         "a".to_string(),
         "b".to_string(),
     ]);
