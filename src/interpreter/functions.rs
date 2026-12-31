@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::interpreter::expressions::Expression;
 use crate::interpreter::operations::{Operation, ReturnReason};
-use crate::interpreter::runtime::{RuntimeData, RuntimeFunction};
+use crate::interpreter::runtime::{RuntimeData};
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 pub(crate) struct Function{
@@ -15,8 +15,7 @@ pub(crate) struct Function{
     operations: Vec<Operation>,
     output: Expression,
 
-    #[serde(skip)]
-    pub(crate) runtime_function: Option<RuntimeFunction>,
+    pub(crate) runtime_function: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -35,32 +34,38 @@ impl Function {
             validated_inputs.insert(input_name.clone(), input.clone());
         }
 
-        let mut parent_variables = ParentVariables::default();
+        if let Some(runtime_function) = &self.runtime_function {
+            let func = rd.get_function(runtime_function).cloned()?;
 
-        parent_variables.inputs = validated_inputs.clone();
+            return func(validated_inputs);
+        } else {
+            let mut parent_variables = ParentVariables::default();
 
-        let mut function_variables: HashMap<String, Value> = HashMap::new();
+            parent_variables.inputs = validated_inputs.clone();
 
-        for (var_name, var_expression) in self.variables.iter() {
-            let eval = var_expression.evaluate(rd, &parent_variables)?;
-            function_variables.insert(var_name.to_string(), eval);
-        }
+            let mut function_variables: HashMap<String, Value> = HashMap::new();
 
-        parent_variables.variables = function_variables;
-
-        for operation in &self.operations {
-            let reason = operation.evaluate(rd, &mut parent_variables)?;
-
-            if matches!(reason, ReturnReason::Return) {
-                break;
+            for (var_name, var_expression) in self.variables.iter() {
+                let eval = var_expression.evaluate(rd, &parent_variables)?;
+                function_variables.insert(var_name.to_string(), eval);
             }
 
-            if !matches!(reason, ReturnReason::Done) {
-                bail!("Invalid return reason!");
-            }
-        }
+            parent_variables.variables = function_variables;
 
-        self.output.evaluate(rd, &parent_variables)
+            for operation in &self.operations {
+                let reason = operation.evaluate(rd, &mut parent_variables)?;
+
+                if matches!(reason, ReturnReason::Return) {
+                    break;
+                }
+
+                if !matches!(reason, ReturnReason::Done) {
+                    bail!("Invalid return reason!");
+                }
+            }
+
+            self.output.evaluate(rd, &parent_variables)
+        }
     }
 }
 
