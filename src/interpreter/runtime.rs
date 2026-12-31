@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use serde_json::Value;
-use anyhow::Result;
+use anyhow::{Ok, Result};
 
 use crate::interpreter::functions::Function;
 
@@ -13,15 +13,23 @@ pub struct RuntimeData{
 }
 
 impl RuntimeData {
-        fn register_value(&mut self, name: String, value: Value) {
-            self.values.insert(name, value);
+    pub fn register_value(&mut self, name: &str, value: Value) {
+        self.values.insert(name.to_string(), value);
+    }
+
+    pub fn register_function(&mut self, name: &str, function: RuntimeFunction, inputs: Vec<String>) {
+        let mut func = Function::default();
+        func.inputs = inputs;
+        func.runtime_function = Some(function);
+
+        self.functions.insert(name.to_string(), func);
+    }
+
+    pub(crate) fn get_var(&self, name: &str) -> Result<Value> {
+        if self.values.contains_key(name) {
+            return Ok(self.values.get(name).cloned().unwrap_or(Value::Null));
         }
 
-        fn register_function(&mut self, name: String, function: RuntimeFunction, inputs: Vec<String>) {
-            let mut func = Function::default();
-            func.inputs = inputs;
-            func.runtime_function = Some(function);
-
-            self.functions.insert(name, func);
-        }
+        Ok(Value::Null)
+    }
 }

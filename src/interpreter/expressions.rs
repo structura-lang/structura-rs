@@ -32,6 +32,11 @@ impl Expression {
 
                 parent_variables.inputs.get(input_name).cloned().ok_or_else(|| anyhow::anyhow!("Input {} is not defined!", input_name))
             },
+            "runtime" => {
+                let runtime_value_name = self.data.as_str().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a string!"))?;
+
+                rd.get_var(runtime_value_name)
+            }
             "get" => {
                 let data = self.data.as_object().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a map!"))?;
                 let from_expression = data.get("from").ok_or_else(|| anyhow::anyhow!("\"from\" expression missing!"))?;
