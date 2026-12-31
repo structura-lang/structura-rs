@@ -21,7 +21,7 @@ pub fn register_runtime(runtime_data: &mut RuntimeData) {
         "a".to_string(),
         "b".to_string(),
     ]);
-    runtime_data.register_function("devide", divide, vec![
+    runtime_data.register_function("divide", divide, vec![
         "a".to_string(),
         "b".to_string(),
     ]);
