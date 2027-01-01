@@ -195,19 +195,19 @@ impl Operation {
             "while" => {
                 let condition_expression = self.arguments.get("condition").ok_or_else(|| anyhow::anyhow!("\"arguments/condition\" expression missing!"))?;
 
-                let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?;
-                let operations = operations_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" is not a list of operations!"))?;
+                let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?.as_array().ok_or_else(|| anyhow::anyhow!("Failed to deserialize operations!"))?;
+                let operations: Vec<Operation> = serde_json::from_value(Value::Array(operations_expression.to_vec()))?;
 
                 'outer: loop {
                     let condition_value = eval_value_expression(condition_expression, rd, parent_variables)?;
-                    let conndition = &condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
+                    let condition = condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
 
-                    if !conndition {
+                    if !condition {
                         break;
                     }
 
-                    for operation in operations {
-                        let reason = eval_value_operation(operation, rd,  parent_variables)?;
+                    for operation in &operations {
+                        let reason = operation.evaluate(rd,  parent_variables)?;
 
                         if matches!(reason, ReturnReason::Return) {
                             return Ok(reason);
@@ -230,24 +230,24 @@ impl Operation {
                 let in_value = eval_value_expression(in_expression, rd, parent_variables)?;
                 let in_array = in_value.as_array().ok_or_else(|| anyhow::anyhow!("condition is not an array!"))?;
 
-                let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?;
-                let operations = operations_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" is not a list of operations!"))?;
+                let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?.as_array().ok_or_else(|| anyhow::anyhow!("Failed to deserialize operations!"))?;
+                let operations: Vec<Operation> = serde_json::from_value(Value::Array(operations_expression.to_vec()))?;
 
                 let previous_loop_context = parent_variables.other.remove("loop");
 
                 let result = (|| -> Result<ReturnReason> {
                     'outer: for (index, item) in in_array.iter().enumerate() {
                         let mut loop_vars = Map::new();
-                        loop_vars.insert("index".to_string(), Value::Number(index.into()));
-                        loop_vars.insert("item".to_string(), item.clone());
+                        loop_vars.insert("index".into(), Value::Number(index.into()));
+                        loop_vars.insert("item".into(), item.clone());
 
                         parent_variables.other.insert(
-                            "loop".to_string(),
+                            "loop".into(),
                             Value::Object(loop_vars),
                         );
 
-                        for operation in operations {
-                            let reason = eval_value_operation(operation, rd, parent_variables)?;
+                        for operation in &operations {
+                            let reason = operation.evaluate(rd, parent_variables)?;
 
                             match reason {
                                 ReturnReason::Return => return Ok(ReturnReason::Return),
@@ -264,7 +264,7 @@ impl Operation {
                 parent_variables.other.remove("loop");
 
                 if let Some(previous) = previous_loop_context {
-                    parent_variables.other.insert("loop".to_string(), previous);
+                    parent_variables.other.insert("loop".into(), previous);
                 }
 
                 return result;
