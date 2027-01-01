@@ -228,44 +228,46 @@ impl Operation {
             "for_each" => {
                 let in_expression = self.arguments.get("in").ok_or_else(|| anyhow::anyhow!("\"arguments/in\" expression missing!"))?;
                 let in_value = eval_value_expression(in_expression, rd, parent_variables)?;
-                let in_array = in_value.as_array().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
+                let in_array = in_value.as_array().ok_or_else(|| anyhow::anyhow!("condition is not an array!"))?;
 
                 let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?;
                 let operations = operations_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" is not a list of operations!"))?;
 
-                'outer: for (index, item) in in_array.iter().enumerate() {
-                    let mut loop_vars = Map::new();
-                    loop_vars.insert("index".to_string(), Value::Number(index.into()));
-                    loop_vars.insert("item".to_string(), item.clone());
+                let previous_loop_context = parent_variables.other.remove("loop");
 
-                    let mut new_parent_variables = ParentVariables{
-                        inputs: parent_variables.inputs.clone(),
-                        variables: parent_variables.variables.clone(),
-                        other: HashMap::from([
-                            ("loop".to_string(), Value::Object(loop_vars)),
-                        ])
-                    };
+                let result = (|| -> Result<ReturnReason> {
+                    'outer: for (index, item) in in_array.iter().enumerate() {
+                        let mut loop_vars = Map::new();
+                        loop_vars.insert("index".to_string(), Value::Number(index.into()));
+                        loop_vars.insert("item".to_string(), item.clone());
 
-                    for operation in operations {
-                        let reason = eval_value_operation(operation, rd, &mut new_parent_variables)?;
+                        parent_variables.other.insert(
+                            "loop".to_string(),
+                            Value::Object(loop_vars),
+                        );
 
-                        parent_variables.variables = new_parent_variables.variables.clone();
+                        for operation in operations {
+                            let reason = eval_value_operation(operation, rd, parent_variables)?;
 
-                        if matches!(reason, ReturnReason::Return) {
-                            return Ok(reason);
-                        }
-
-                        if matches!(reason, ReturnReason::Break) {
-                            break 'outer;
-                        }
-
-                        if matches!(reason, ReturnReason::Continue) {
-                            continue 'outer;
+                            match reason {
+                                ReturnReason::Return => return Ok(ReturnReason::Return),
+                                ReturnReason::Break => break 'outer,
+                                ReturnReason::Continue => continue 'outer,
+                                ReturnReason::Done => {}
+                            }
                         }
                     }
+
+                    Ok(ReturnReason::Done)
+                })();
+
+                parent_variables.other.remove("loop");
+
+                if let Some(previous) = previous_loop_context {
+                    parent_variables.other.insert("loop".to_string(), previous);
                 }
 
-                return Ok(ReturnReason::Done);
+                return result;
             }
             "return" => {
                 Ok(ReturnReason::Return)
