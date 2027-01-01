@@ -27,21 +27,21 @@ pub struct ParentVariables{
 
 impl Function {
     fn evaluate(&self, rd: &RuntimeData, inputs: HashMap<String, Value>) -> Result<Value> {
-        let mut validated_inputs: HashMap<String, Value> = HashMap::new();
+        let mut validated_inputs = HashMap::with_capacity(self.inputs.len());
 
-        for input_name in self.inputs.iter() {
+        for input_name in &self.inputs {
             let input = inputs.get(input_name).ok_or_else(|| anyhow::anyhow!("Input \"{}\" missing!", input_name))?;
             validated_inputs.insert(input_name.clone(), input.clone());
         }
 
         if let Some(runtime_function) = &self.runtime_function {
-            let func = rd.get_function(runtime_function).cloned()?;
+            let func = rd.get_function(runtime_function)?;
 
             return func(validated_inputs);
         } else {
             let mut parent_variables = ParentVariables::default();
 
-            parent_variables.inputs = validated_inputs.clone();
+            parent_variables.inputs = validated_inputs;
 
             let mut function_variables: HashMap<String, Value> = HashMap::new();
 
@@ -69,7 +69,7 @@ impl Function {
     }
 }
 
-pub fn eval_value_function(val: Value, rd: &RuntimeData, inputs: HashMap<String, Value>) -> Result<Value> {
-    let function: Function = serde_json::from_value(val)?;
+pub fn eval_value_function(val: &Value, rd: &RuntimeData, inputs: HashMap<String, Value>) -> Result<Value> {
+    let function = Function::deserialize(val)?;
     function.evaluate(rd, inputs)
 }

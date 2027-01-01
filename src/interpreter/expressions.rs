@@ -40,7 +40,7 @@ impl Expression {
             "get" => {
                 let data = self.data.as_object().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a map!"))?;
                 let from_expression = data.get("from").ok_or_else(|| anyhow::anyhow!("\"from\" expression missing!"))?;
-                let from = eval_value_expression(from_expression.clone(), rd, parent_variables)?;
+                let from = eval_value_expression(from_expression, rd, parent_variables)?;
 
                 let path_exists = data.contains_key("path");
                 let index_exists = data.contains_key("index");
@@ -56,7 +56,7 @@ impl Expression {
                 if path_exists {
                     let path_expression = data.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
 
-                    let path_value = eval_value_expression(path_expression.clone(), rd, parent_variables)?;
+                    let path_value = eval_value_expression(path_expression, rd, parent_variables)?;
                     let path = value_to_strings(&path_value)?;
                     
                     return get_path(&from, &path);
@@ -65,7 +65,7 @@ impl Expression {
                 if index_exists {
                     let index_expression = data.get("index").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
 
-                    let index_value = eval_value_expression(index_expression.clone(), rd, parent_variables)?;
+                    let index_value = eval_value_expression(index_expression, rd, parent_variables)?;
                     let index = usize::try_from(
                         index_value.as_i64().ok_or_else(|| anyhow::anyhow!("\"index\" is not an integer!"))?
                     ).map_err(|_| anyhow::anyhow!("\"index\" cannot be negative!"))?;
@@ -81,7 +81,7 @@ impl Expression {
                 let data = self.data.as_object().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a map!"))?;
 
                 let function_expression = data.get("function").ok_or_else(|| anyhow::anyhow!("\"function\" expression missing!"))?;
-                let function = eval_value_expression(function_expression.clone(), rd, parent_variables)?;
+                let function = eval_value_expression(function_expression, rd, parent_variables)?;
 
                 let input_expressions = data.get("inputs_from").ok_or_else(|| anyhow::anyhow!("\"inputs_from\" expression missing!"))?;
                 let input_expressions_map = input_expressions.as_object().ok_or_else(|| anyhow::anyhow!("\"inputs_from\" is not an array"))?;
@@ -89,12 +89,12 @@ impl Expression {
                 let mut inputs: HashMap<String, Value> = Default::default();
 
                 for (input_name, input_expression) in input_expressions_map.iter() {
-                    let input = eval_value_expression(input_expression.clone(), rd, parent_variables)?;
+                    let input = eval_value_expression(input_expression, rd, parent_variables)?;
 
                     inputs.insert(input_name.to_string(), input);
                 }
 
-                eval_value_function(function, rd, inputs)
+                eval_value_function(&function, rd, inputs)
             }
             "loop" => {
                 let loop_object = self.data.as_str().ok_or_else(|| anyhow::anyhow!("\"data\" field is not a string!"))?;
@@ -109,7 +109,7 @@ impl Expression {
     }
 }
 
-pub fn eval_value_expression(val: Value, rd: &RuntimeData, parent_variables: &ParentVariables) -> Result<Value> {
-    let expression: Expression = serde_json::from_value(val)?;
+pub fn eval_value_expression(val: &Value, rd: &RuntimeData, parent_variables: &ParentVariables) -> Result<Value> {
+    let expression = Expression::deserialize(val)?;
     expression.evaluate(rd, parent_variables)
 }

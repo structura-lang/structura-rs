@@ -31,8 +31,8 @@ impl Operation {
                 let value_expression = self.arguments.get("value").ok_or_else(|| anyhow::anyhow!("\"arguments/value\" expression missing!"))?;
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
 
-                let value = eval_value_expression(value_expression.clone(), rd, parent_variables)?;
-                let target = eval_value_expression(target_expression.clone(), rd, parent_variables)?;
+                let value = eval_value_expression(value_expression, rd, parent_variables)?;
+                let target = eval_value_expression(target_expression, rd, parent_variables)?;
 
                 let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
 
@@ -40,13 +40,13 @@ impl Operation {
                     bail!("Target variable does not exist!");
                 }
 
-                parent_variables.variables.insert(target_str.to_owned(), value.clone());
+                parent_variables.variables.insert(target_str.to_owned(), value);
 
                 return Ok(ReturnReason::Done);
             },
             "set" => {
                 let value_expression = self.arguments.get("value").ok_or_else(|| anyhow::anyhow!("\"arguments/value\" expression missing!"))?;
-                let value = eval_value_expression(value_expression.clone(), rd, parent_variables)?;
+                let value = eval_value_expression(value_expression, rd, parent_variables)?;
 
                 let path_exists = self.arguments.contains_key("path");
                 let index_exists = self.arguments.contains_key("index");
@@ -60,13 +60,13 @@ impl Operation {
                 }
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
-                let target = eval_value_expression(target_expression.clone(), rd, parent_variables)?;
+                let target = eval_value_expression(target_expression, rd, parent_variables)?;
                 let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
 
                 if path_exists {
                     let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
 
-                    let path_value = eval_value_expression(path_expression.clone(), rd, parent_variables)?;
+                    let path_value = eval_value_expression(path_expression, rd, parent_variables)?;
                     let path = value_to_strings(&path_value)?;
 
                     let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
@@ -79,7 +79,7 @@ impl Operation {
                 if index_exists {
                     let index_expression = self.arguments.get("index").ok_or_else(|| anyhow::anyhow!("\"index\" expression missing!"))?;
 
-                    let index_value = eval_value_expression(index_expression.clone(), rd, parent_variables)?;
+                    let index_value = eval_value_expression(index_expression, rd, parent_variables)?;
                     let index = usize::try_from(
                         index_value.as_i64().ok_or_else(|| anyhow::anyhow!("\"index\" is not an integer!"))?
                     ).map_err(|_| anyhow::anyhow!("\"index\" cannot be negative!"))?;
@@ -100,10 +100,10 @@ impl Operation {
             }
             "append" => {
                 let value_expression = self.arguments.get("value").ok_or_else(|| anyhow::anyhow!("\"arguments/value\" expression missing!"))?;
-                let value = eval_value_expression(value_expression.clone(), rd, parent_variables)?;
+                let value = eval_value_expression(value_expression, rd, parent_variables)?;
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
-                let target = eval_value_expression(target_expression.clone(), rd, parent_variables)?;
+                let target = eval_value_expression(target_expression, rd, parent_variables)?;
                 let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
 
                 let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
@@ -126,13 +126,13 @@ impl Operation {
                 }
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
-                let target = eval_value_expression(target_expression.clone(), rd, parent_variables)?;
+                let target = eval_value_expression(target_expression, rd, parent_variables)?;
                 let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
 
                 if path_exists {
                     let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
 
-                    let path_value = eval_value_expression(path_expression.clone(), rd, parent_variables)?;
+                    let path_value = eval_value_expression(path_expression, rd, parent_variables)?;
                     let path = value_to_strings(&path_value)?;
 
                     let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
@@ -145,7 +145,7 @@ impl Operation {
                 if index_exists {
                     let index_expression = self.arguments.get("index").ok_or_else(|| anyhow::anyhow!("\"index\" expression missing!"))?;
 
-                    let index_value = eval_value_expression(index_expression.clone(), rd, parent_variables)?;
+                    let index_value = eval_value_expression(index_expression, rd, parent_variables)?;
                     let index = usize::try_from(
                         index_value.as_i64().ok_or_else(|| anyhow::anyhow!("\"index\" is not an integer!"))?
                     ).map_err(|_| anyhow::anyhow!("\"index\" cannot be negative!"))?;
@@ -165,7 +165,7 @@ impl Operation {
             }
             "if" => {
                 let condition_expression = self.arguments.get("condition").ok_or_else(|| anyhow::anyhow!("\"arguments/condition\" expression missing!"))?;
-                let condition_value = eval_value_expression(condition_expression.clone(), rd, parent_variables)?;
+                let condition_value = eval_value_expression(condition_expression, rd, parent_variables)?;
                 let conndition = &condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
 
                 let then_expression = self.arguments.get("then").ok_or_else(|| anyhow::anyhow!("\"arguments/then\" operations list missing!"))?;
@@ -176,7 +176,7 @@ impl Operation {
 
                 if *conndition {
                     for operation in then_operations {
-                        let reason = eval_value_operation(operation.clone(), rd, parent_variables)?;
+                        let reason = eval_value_operation(operation, rd, parent_variables)?;
 
                         if !matches!(reason, ReturnReason::Done) {
                             return Ok(reason);
@@ -184,7 +184,7 @@ impl Operation {
                     }
                 } else {
                         for operation in else_operations {
-                        let reason = eval_value_operation(operation.clone(), rd, parent_variables)?;
+                        let reason = eval_value_operation(operation, rd, parent_variables)?;
 
                         if !matches!(reason, ReturnReason::Done) {
                             return Ok(reason);
@@ -201,7 +201,7 @@ impl Operation {
                 let operations = operations_expression.as_array().ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" is not a list of operations!"))?;
 
                 'outer: loop {
-                    let condition_value = eval_value_expression(condition_expression.clone(), rd, parent_variables)?;
+                    let condition_value = eval_value_expression(condition_expression, rd, parent_variables)?;
                     let conndition = &condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
 
                     if !conndition {
@@ -209,7 +209,7 @@ impl Operation {
                     }
 
                     for operation in operations {
-                        let reason = eval_value_operation(operation.clone(), rd,  parent_variables)?;
+                        let reason = eval_value_operation(operation, rd,  parent_variables)?;
 
                         if matches!(reason, ReturnReason::Return) {
                             return Ok(reason);
@@ -229,7 +229,7 @@ impl Operation {
             }
             "for_each" => {
                 let in_expression = self.arguments.get("in").ok_or_else(|| anyhow::anyhow!("\"arguments/in\" expression missing!"))?;
-                let in_value = eval_value_expression(in_expression.clone(), rd, parent_variables)?;
+                let in_value = eval_value_expression(in_expression, rd, parent_variables)?;
                 let in_array = in_value.as_array().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
 
                 let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?;
@@ -249,7 +249,7 @@ impl Operation {
                     };
 
                     for operation in operations {
-                        let reason = eval_value_operation(operation.clone(), rd, &mut new_parent_variables)?;
+                        let reason = eval_value_operation(operation, rd, &mut new_parent_variables)?;
 
                         parent_variables.variables = new_parent_variables.variables.clone();
 
@@ -283,7 +283,7 @@ impl Operation {
     }
 }
 
-pub fn eval_value_operation(val: Value, rd: &RuntimeData, parent_variables: &mut ParentVariables) -> Result<ReturnReason> {
-    let operation: Operation = serde_json::from_value(val)?;
+pub fn eval_value_operation(val: &Value, rd: &RuntimeData, parent_variables: &mut ParentVariables) -> Result<ReturnReason> {
+    let operation = Operation::deserialize(val)?;
     operation.evaluate(rd, parent_variables)
 }
