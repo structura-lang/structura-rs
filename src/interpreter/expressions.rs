@@ -86,7 +86,7 @@ impl Expression {
                 let input_expressions = data.get("inputs_from").ok_or_else(|| anyhow::anyhow!("\"inputs_from\" expression missing!"))?;
                 let input_expressions_map = input_expressions.as_object().ok_or_else(|| anyhow::anyhow!("\"inputs_from\" is not an array"))?;
 
-                let mut inputs: HashMap<String, Value> = Default::default();
+                let mut inputs = HashMap::with_capacity(input_expressions_map.len());
 
                 for (input_name, input_expression) in input_expressions_map.iter() {
                     let input = eval_value_expression(input_expression, rd, parent_variables)?;

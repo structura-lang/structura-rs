@@ -36,11 +36,9 @@ impl Operation {
 
                 let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
 
-                if !parent_variables.variables.contains_key(target_str) {
-                    bail!("Target variable does not exist!");
-                }
+                let target = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Target variable does not exist!"))?;
 
-                parent_variables.variables.insert(target_str.to_owned(), value);
+                *target = value;
 
                 return Ok(ReturnReason::Done);
             },
@@ -61,7 +59,7 @@ impl Operation {
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
                 let target = eval_value_expression(target_expression, rd, parent_variables)?;
-                let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
+                let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
 
                 if path_exists {
                     let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
@@ -104,7 +102,7 @@ impl Operation {
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
                 let target = eval_value_expression(target_expression, rd, parent_variables)?;
-                let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
+                let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
 
                 let target_map = parent_variables.variables.get_mut(target_str).ok_or_else(|| anyhow::anyhow!("Variable \"{}\" does not exist!", target_str))?;
                 let target_array = target_map.as_array_mut().ok_or_else(|| anyhow::anyhow!("Target is not an array"))?;
@@ -127,7 +125,7 @@ impl Operation {
 
                 let target_expression = self.arguments.get("target_var").ok_or_else(|| anyhow::anyhow!("\"arguments/target_var\" expression missing!"))?;
                 let target = eval_value_expression(target_expression, rd, parent_variables)?;
-                let target_str = &target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?.to_string();
+                let target_str = target.as_str().ok_or_else(|| anyhow::anyhow!("target_var is not a string!"))?;
 
                 if path_exists {
                     let path_expression = self.arguments.get("path").ok_or_else(|| anyhow::anyhow!("\"path\" expression missing!"))?;
