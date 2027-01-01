@@ -3,6 +3,7 @@ use serde::{Serialize, Deserialize};
 use serde_json::{Value, Map};
 use anyhow::{Ok, Result, bail};
 
+use crate::interpreter::expressions::Expression;
 use crate::interpreter::runtime::RuntimeData;
 use crate::interpreter::{expressions::eval_value_expression, functions::ParentVariables};
 use crate::interpreter::utils::{value_to_strings, set_path, delete_path};
@@ -193,13 +194,14 @@ impl Operation {
                 return Ok(ReturnReason::Done);
             }
             "while" => {
-                let condition_expression = self.arguments.get("condition").ok_or_else(|| anyhow::anyhow!("\"arguments/condition\" expression missing!"))?;
+                let condition_value = self.arguments.get("condition").ok_or_else(|| anyhow::anyhow!("\"arguments/condition\" expression missing!"))?;
+                let condition_expression = Expression::deserialize(condition_value)?;
 
                 let operations_expression = self.arguments.get("operations").ok_or_else(|| anyhow::anyhow!("\"arguments/operations\" operations list missing!"))?.as_array().ok_or_else(|| anyhow::anyhow!("Failed to deserialize operations!"))?;
                 let operations: Vec<Operation> = serde_json::from_value(Value::Array(operations_expression.to_vec()))?;
 
                 'outer: loop {
-                    let condition_value = eval_value_expression(condition_expression, rd, parent_variables)?;
+                    let condition_value = condition_expression.evaluate(rd, parent_variables)?;
                     let condition = condition_value.as_bool().ok_or_else(|| anyhow::anyhow!("condition is not a boolean!"))?;
 
                     if !condition {
