@@ -1,69 +1,96 @@
+
 use std::collections::HashMap;
+
+use anyhow::{anyhow, Result};
 use serde_json::{Number, Value};
-use anyhow::{Ok, Result};
+
+fn get_number(inputs: &HashMap<String, Value>, key: &str) -> Result<f64> {
+    let value = inputs.get(key).ok_or_else(|| anyhow!("Error getting input {key}"))?;
+
+    value.as_f64().ok_or_else(|| anyhow!("Input {key} is not a number!"))
+}
+
+fn number_value(value: f64) -> Result<Value> {
+    if !value.is_finite() {
+        return Err(anyhow!("Mathematical operation produced a non-finite result"));
+    }
+
+    // Preserve integer representation when possible.
+    if value.fract() == 0.0 {
+        if value >= i64::MIN as f64 && value < 9223372036854775808.0 {
+            return Ok(Value::Number(Number::from(value as i64)));
+        }
+
+        if value >= 0.0 && value < 18446744073709551616.0 {
+            return Ok(Value::Number(Number::from(value as u64)));
+        }
+    }
+
+    let number = Number::from_f64(value).ok_or_else(|| anyhow!("Could not convert result to JSON number"))?;
+
+    Ok(Value::Number(number))
+}
 
 pub fn add(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
-    let c = a.checked_add(b).ok_or_else(|| anyhow::anyhow!("Integer overflow while adding a and b"))?;
-
-    Ok(Value::Number(Number::from(c)))
+    number_value(a + b)
 }
 
 pub fn subtract(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
-    let c = a.checked_sub(b).ok_or_else(|| anyhow::anyhow!("Integer overflow while adding a and b"))?;
-
-    Ok(Value::Number(Number::from(c)))
+    number_value(a - b)
 }
 
 pub fn multiply(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
-    let c = a.checked_mul(b).ok_or_else(|| anyhow::anyhow!("Integer overflow while adding a and b"))?;
-
-    Ok(Value::Number(Number::from(c)))
+    number_value(a * b)
 }
 
 pub fn divide(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
-    let c = a.checked_div(b).ok_or_else(|| anyhow::anyhow!("Integer overflow while adding a and b"))?;
+    if b == 0.0 {
+        return Err(anyhow!("Division by zero"));
+    }
 
-    Ok(Value::Number(Number::from(c)))
+    number_value(a / b)
 }
 
 pub fn modulo(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
-    let c = a.checked_rem(b).ok_or_else(|| anyhow::anyhow!("Integer overflow while adding a and b"))?;
+    if b == 0.0 {
+        return Err(anyhow!("Modulo by zero"));
+    }
 
-    Ok(Value::Number(Number::from(c)))
+    number_value(a % b)
 }
 
 pub fn less_than(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
     Ok(Value::Bool(a < b))
 }
 
 pub fn greater_than(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
     Ok(Value::Bool(a > b))
 }
 
 pub fn math_equal(inputs: HashMap<String, Value>) -> Result<Value> {
-    let a = inputs.get("a").ok_or_else(||anyhow::anyhow!("Error getting input a"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input a is not a number!"))?;
-    let b = inputs.get("b").ok_or_else(||anyhow::anyhow!("Error getting input b"))?.as_i64().ok_or_else(||anyhow::anyhow!("Input b is not a number!"))?;
+    let a = get_number(&inputs, "a")?;
+    let b = get_number(&inputs, "b")?;
 
     Ok(Value::Bool(a == b))
 }
